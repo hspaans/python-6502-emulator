@@ -129,7 +129,9 @@ def test_ora_addressing_examples(opcode: int, operand: int, result: int) -> None
     [
         (0x24, 0x80, 3, 0x00, True, False, False),
         (0x24, 0x80, 3, 0xC0, True, True, True),
+        (0x24, 0x80, 3, 0x01, False, False, False),
         (0x2C, None, 4, 0x40, True, False, True),
+        (0x2C, None, 4, 0xC1, False, True, True),
     ],
 )
 def test_bit(

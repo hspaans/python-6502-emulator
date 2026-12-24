@@ -769,7 +769,7 @@ PLP
 |  N   | Negative Flag     | Set if bit 7 of result is set |
 
 | Addressing Mode | Opcode | Bytes | Cycles                   |
-| --------------- | :----: | :---: | :------------- --------: |
+| --------------- | :----: | :---: | :----------------------: |
 | Immediate       |  0x29  |   2   |   2                      |
 | Zero Page       |  0x25  |   2   |   3                      |
 | Zero Page, X    |  0x35  |   2   |   4                      |
