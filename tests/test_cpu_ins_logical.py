@@ -59,9 +59,7 @@ def test_and_addressing_modes(
 
     cpu.execute(cycles)
 
-    assert cpu.reg_a == result
-    assert cpu.flag_z is False
-    assert cpu.flag_n is False
+    assert (cpu.reg_a, cpu.flag_z, cpu.flag_n) == (result, False, False)
 
 
 @pytest.mark.parametrize(
