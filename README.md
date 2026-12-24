@@ -28,7 +28,7 @@ Instructions exist to test the values of the various bits, to set or clear some 
 
 * Carry Flag
 
-  The carry flag is set if the last operation caused an overflow from bit 7 of the result or an underflow from bit 0. This condition is set during arithmetic, comparison and during logical shifts. It can be explicitly set using the ['Set Carry Flag' (SEC)](#set-carry-flag) instruction and cleared with ['Clear Carry Flag' (CLC)](#clear-carry-flag).
+  The carry flag is set if the last operation caused an overflow from bit 7 of the result or an underflow from bit 0. This condition is set during arithmetic, comparison and during logical shifts. It can be explicitly set using the ['Set Carry Flag' (SEC)](#sec---set-carry-flag) instruction and cleared with ['Clear Carry Flag' (CLC)](#clc---clear-carry-flag).
 
 * Zero Flag
 
@@ -41,11 +41,11 @@ Instructions exist to test the values of the various bits, to set or clear some 
 * Decimal Mode
 
   While the decimal mode flag is set the processor will obey the rules of Binary Coded Decimal (BCD) arithmetic during addition and subtraction. The flag can be explicitly set using ['Set Decimal Mode' (SED)](#sed---set-decimal-mode) and cleared with ['Clear Decimal Mode' (CLD)](#cld---clear-decimal-mode).
-  > Note that only two instructions are affected by the D flag: ['Add with Carry' (ADC)](#adc---add-with-carry) and ['Subtract with Carry' (SBC)](#sbc---subtract-with-carry).
+  > Note that only two instructions are affected by the D flag: **ADC** (Add with Carry) and **SBC** (Subtract with Carry).
 
 * Break Command
 
-  The break command bit is set when a [BRK](#brk) instruction has been executed and an interrupt has been generated to process it.
+  The break command bit is set when a BRK instruction has been executed and an interrupt has been generated to process it.
 
 * Overflow Flag
 
