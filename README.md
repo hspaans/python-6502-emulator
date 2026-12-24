@@ -756,6 +756,130 @@ PLP
 
 #### Logical Operations
 
+##### AND - AND Accumulator
+
+| Flag | Description       | State                         |
+| :--: | ----------------- | ----------------------------- |
+|  C   | Carry Flag        | Not affected                  |
+|  Z   | Zero Flag         | Set if result is zero         |
+|  I   | Interrupt Disable | Not affected                  |
+|  D   | Decimal Mode Flag | Not affected                  |
+|  B   | Break Command     | Not affected                  |
+|  V   | Overflow Flag     | Not affected                  |
+|  N   | Negative Flag     | Set if bit 7 of result is set |
+
+| Addressing Mode | Opcode | Bytes | Cycles                   |
+| --------------- | :----: | :---: | :----------------------: |
+| Immediate       |  0x29  |   2   |   2                      |
+| Zero Page       |  0x25  |   2   |   3                      |
+| Zero Page, X    |  0x35  |   2   |   4                      |
+| Absolute        |  0x2D  |   3   |   4                      |
+| Absolute, X     |  0x3D  |   3   |   4 (+1 if page crossed) |
+| Absolute, Y     |  0x39  |   3   |   4 (+1 if page crossed) |
+| (Indirect, X)   |  0x21  |   2   |   6                      |
+| (Indirect), Y   |  0x31  |   2   |   5 (+1 if page crossed) |
+
+```assembly
+AND #$nn
+AND $nn
+AND $nn,X
+AND $nnnn
+AND $nnnn,X
+AND $nnnn,Y
+AND ($nn,X)
+AND ($nn),Y
+```
+
+##### EOR - Exclusive OR Accumulator
+
+| Flag | Description       | State                         |
+| :--: | ----------------- | ----------------------------- |
+|  C   | Carry Flag        | Not affected                  |
+|  Z   | Zero Flag         | Set if result is zero         |
+|  I   | Interrupt Disable | Not affected                  |
+|  D   | Decimal Mode Flag | Not affected                  |
+|  B   | Break Command     | Not affected                  |
+|  V   | Overflow Flag     | Not affected                  |
+|  N   | Negative Flag     | Set if bit 7 of result is set |
+
+| Addressing Mode | Opcode | Bytes | Cycles                   |
+| --------------- | :----: | :---: | :----------------------: |
+| Immediate       |  0x49  |   2   |   2                      |
+| Zero Page       |  0x45  |   2   |   3                      |
+| Zero Page, X    |  0x55  |   2   |   4                      |
+| Absolute        |  0x4D  |   3   |   4                      |
+| Absolute, X     |  0x5D  |   3   |   4 (+1 if page crossed) |
+| Absolute, Y     |  0x59  |   3   |   4 (+1 if page crossed) |
+| (Indirect, X)   |  0x41  |   2   |   6                      |
+| (Indirect), Y   |  0x51  |   2   |   5 (+1 if page crossed) |
+
+```assembly
+EOR #$nn
+EOR $nn
+EOR $nn,X
+EOR $nnnn
+EOR $nnnn,X
+EOR $nnnn,Y
+EOR ($nn,X)
+EOR ($nn),Y
+```
+
+##### ORA - OR Accumulator
+
+| Flag | Description       | State                         |
+| :--: | ----------------- | ----------------------------- |
+|  C   | Carry Flag        | Not affected                  |
+|  Z   | Zero Flag         | Set if result is zero         |
+|  I   | Interrupt Disable | Not affected                  |
+|  D   | Decimal Mode Flag | Not affected                  |
+|  B   | Break Command     | Not affected                  |
+|  V   | Overflow Flag     | Not affected                  |
+|  N   | Negative Flag     | Set if bit 7 of result is set |
+
+| Addressing Mode | Opcode | Bytes | Cycles                   |
+| --------------- | :----: | :---: | :----------------------: |
+| Immediate       |  0x09  |   2   |   2                      |
+| Zero Page       |  0x05  |   2   |   3                      |
+| Zero Page, X    |  0x15  |   2   |   4                      |
+| Absolute        |  0x0D  |   3   |   4                      |
+| Absolute, X     |  0x1D  |   3   |   4 (+1 if page crossed) |
+| Absolute, Y     |  0x19  |   3   |   4 (+1 if page crossed) |
+| (Indirect, X)   |  0x01  |   2   |   6                      |
+| (Indirect), Y   |  0x11  |   2   |   5 (+1 if page crossed) |
+
+```assembly
+ORA #$nn
+ORA $nn
+ORA $nn,X
+ORA $nnnn
+ORA $nnnn,X
+ORA $nnnn,Y
+ORA ($nn,X)
+ORA ($nn),Y
+```
+
+##### BIT - Test Bits
+
+| Flag | Description       | State                                      |
+| :--: | ----------------- | ------------------------------------------ |
+|  C   | Carry Flag        | Not affected                               |
+|  Z   | Zero Flag         | Set if `(A AND memory) == 0`               |
+|  I   | Interrupt Disable | Not affected                               |
+|  D   | Decimal Mode Flag | Not affected                               |
+|  B   | Break Command     | Not affected                               |
+|  V   | Overflow Flag     | Set from bit 6 of memory                   |
+|  N   | Negative Flag     | Set from bit 7 of memory                   |
+
+| Addressing Mode | Opcode | Bytes | Cycles |
+| --------------- | :----: | :---: | :----: |
+| Zero Page       |  0x24  |   2   |   3    |
+| Absolute        |  0x2C  |   3   |   4    |
+
+```assembly
+BIT $nn
+BIT $nnnn
+```
+
 #### Arithmetic Operations
 
 #### Increment/Decrement Operations

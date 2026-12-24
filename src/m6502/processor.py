@@ -597,6 +597,314 @@ class Processor:  # noqa: PLR904
         self.reg_y = self._read_register_y() + 1
         self._evaluate_flags_nz(self.reg_y)
 
+    def _ins_and_imm(self) -> None:
+        """
+        AND (0x29) - AND accumulator with an immediate value.
+
+        ANDs the accumulator with the byte following the opcode and updates
+        the Zero and Negative flags.
+        """
+        self.reg_a &= self._fetch_byte()
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_and_zp(self) -> None:
+        """
+        AND (0x25) - AND accumulator with a zero-page value.
+
+        ANDs the accumulator with the byte at the zero-page address following
+        the opcode and updates the Zero and Negative flags.
+        """
+        self.reg_a &= self._read_byte(self._fetch_byte())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_and_zpx(self) -> None:
+        """
+        AND (0x35) - AND accumulator with a zero-page, X value.
+
+        ANDs the accumulator with the value at the zero-page address plus X.
+        """
+        address = (self._fetch_byte() + self.reg_x) & 0xFF
+        self.reg_a &= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_and_abs(self) -> None:
+        """
+        AND (0x2D) - AND accumulator with an absolute value.
+
+        ANDs the accumulator with the byte at the absolute address following
+        the opcode.
+        """
+        self.reg_a &= self._read_byte(self._fetch_word())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_and_abx(self) -> None:
+        """
+        AND (0x3D) - AND accumulator with an absolute, X value.
+
+        ANDs the accumulator with the value at the absolute address plus X.
+        """
+        address = self._fetch_word()
+        self.reg_a &= self._read_byte((address + self.reg_x) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_x) > 0xFF:
+            self.cycles += 1
+
+    def _ins_and_aby(self) -> None:
+        """
+        AND (0x39) - AND accumulator with an absolute, Y value.
+
+        ANDs the accumulator with the value at the absolute address plus Y.
+        """
+        address = self._fetch_word()
+        self.reg_a &= self._read_byte((address + self.reg_y) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_and_inx(self) -> None:
+        """
+        AND (0x21) - AND accumulator with an indexed-indirect value.
+
+        ANDs the accumulator with the value addressed by (zero page + X).
+        """
+        pointer = (self._fetch_byte() + self.reg_x) & 0xFF
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        self.reg_a &= self._read_byte(low | (high << 8))
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_and_iny(self) -> None:
+        """
+        AND (0x31) - AND accumulator with an indirect-indexed value.
+
+        ANDs the accumulator with the value addressed by the zero-page pointer
+        plus Y.
+        """
+        pointer = self._fetch_byte()
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        base = low | (high << 8)
+        address = (base + self.reg_y) & 0xFFFF
+        self.reg_a &= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((base & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_eor_imm(self) -> None:
+        """
+        EOR (0x49) - Exclusive-OR accumulator with an immediate value.
+
+        Exclusive-ORs the accumulator with the byte following the opcode and
+        updates the Zero and Negative flags.
+        """
+        self.reg_a ^= self._fetch_byte()
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_eor_zp(self) -> None:
+        """
+        EOR (0x45) - Exclusive-OR accumulator with a zero-page value.
+
+        Exclusive-ORs the accumulator with the byte at the zero-page address.
+        """
+        self.reg_a ^= self._read_byte(self._fetch_byte())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_eor_zpx(self) -> None:
+        """
+        EOR (0x55) - Exclusive-OR accumulator with a zero-page, X value.
+
+        Exclusive-ORs the accumulator with the value at the zero-page address
+        plus X.
+        """
+        address = (self._fetch_byte() + self.reg_x) & 0xFF
+        self.reg_a ^= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_eor_abs(self) -> None:
+        """
+        EOR (0x4D) - Exclusive-OR accumulator with an absolute value.
+
+        Exclusive-ORs the accumulator with the byte at the absolute address.
+        """
+        self.reg_a ^= self._read_byte(self._fetch_word())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_eor_abx(self) -> None:
+        """
+        EOR (0x5D) - Exclusive-OR accumulator with an absolute, X value.
+
+        Exclusive-ORs the accumulator with the value at the absolute address
+        plus X.
+        """
+        address = self._fetch_word()
+        self.reg_a ^= self._read_byte((address + self.reg_x) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_x) > 0xFF:
+            self.cycles += 1
+
+    def _ins_eor_aby(self) -> None:
+        """
+        EOR (0x59) - Exclusive-OR accumulator with an absolute, Y value.
+
+        Exclusive-ORs the accumulator with the value at the absolute address
+        plus Y.
+        """
+        address = self._fetch_word()
+        self.reg_a ^= self._read_byte((address + self.reg_y) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_eor_inx(self) -> None:
+        """
+        EOR (0x41) - Exclusive-OR accumulator with an indexed-indirect value.
+
+        Exclusive-ORs the accumulator with the value addressed by (zero page + X).
+        """
+        pointer = (self._fetch_byte() + self.reg_x) & 0xFF
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        self.reg_a ^= self._read_byte(low | (high << 8))
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_eor_iny(self) -> None:
+        """
+        EOR (0x51) - Exclusive-OR accumulator with an indirect-indexed value.
+
+        Exclusive-ORs the accumulator with the value addressed by the
+        zero-page pointer plus Y.
+        """
+        pointer = self._fetch_byte()
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        base = low | (high << 8)
+        address = (base + self.reg_y) & 0xFFFF
+        self.reg_a ^= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((base & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_ora_imm(self) -> None:
+        """
+        ORA (0x09) - OR accumulator with an immediate value.
+
+        ORs the accumulator with the byte following the opcode and updates
+        the Zero and Negative flags.
+        """
+        self.reg_a |= self._fetch_byte()
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_ora_zp(self) -> None:
+        """
+        ORA (0x05) - OR accumulator with a zero-page value.
+
+        ORs the accumulator with the byte at the zero-page address.
+        """
+        self.reg_a |= self._read_byte(self._fetch_byte())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_ora_zpx(self) -> None:
+        """
+        ORA (0x15) - OR accumulator with a zero-page, X value.
+
+        ORs the accumulator with the value at the zero-page address plus X.
+        """
+        address = (self._fetch_byte() + self.reg_x) & 0xFF
+        self.reg_a |= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_ora_abs(self) -> None:
+        """
+        ORA (0x0D) - OR accumulator with an absolute value.
+
+        ORs the accumulator with the byte at the absolute address.
+        """
+        self.reg_a |= self._read_byte(self._fetch_word())
+        self._evaluate_flags_nz(self.reg_a)
+
+    def _ins_ora_abx(self) -> None:
+        """
+        ORA (0x1D) - OR accumulator with an absolute, X value.
+
+        ORs the accumulator with the value at the absolute address plus X.
+        """
+        address = self._fetch_word()
+        self.reg_a |= self._read_byte((address + self.reg_x) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_x) > 0xFF:
+            self.cycles += 1
+
+    def _ins_ora_aby(self) -> None:
+        """
+        ORA (0x19) - OR accumulator with an absolute, Y value.
+
+        ORs the accumulator with the value at the absolute address plus Y.
+        """
+        address = self._fetch_word()
+        self.reg_a |= self._read_byte((address + self.reg_y) & 0xFFFF)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((address & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_ora_inx(self) -> None:
+        """
+        ORA (0x01) - OR accumulator with an indexed-indirect value.
+
+        ORs the accumulator with the value addressed by (zero page + X).
+        """
+        pointer = (self._fetch_byte() + self.reg_x) & 0xFF
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        self.reg_a |= self._read_byte(low | (high << 8))
+        self._evaluate_flags_nz(self.reg_a)
+        self.cycles += 1
+
+    def _ins_ora_iny(self) -> None:
+        """
+        ORA (0x11) - OR accumulator with an indirect-indexed value.
+
+        ORs the accumulator with the value addressed by the zero-page pointer
+        plus Y.
+        """
+        pointer = self._fetch_byte()
+        low = self._read_byte(pointer)
+        high = self._read_byte((pointer + 1) & 0xFF)
+        base = low | (high << 8)
+        address = (base + self.reg_y) & 0xFFFF
+        self.reg_a |= self._read_byte(address)
+        self._evaluate_flags_nz(self.reg_a)
+        if ((base & 0xFF) + self.reg_y) > 0xFF:
+            self.cycles += 1
+
+    def _ins_bit_zp(self) -> None:
+        """
+        BIT (0x24) - Test memory bits against the accumulator, zero page.
+
+        Sets Zero from accumulator AND memory and sets N/V from memory bits
+        7 and 6.
+        """
+        value = self._read_byte(self._fetch_byte())
+        self.flag_z = (self.reg_a & value) == 0
+        self.flag_n = bool(value & 0x80)
+        self.flag_v = bool(value & 0x40)
+
+    def _ins_bit_abs(self) -> None:
+        """
+        BIT (0x2C) - Test memory bits against the accumulator, absolute.
+
+        Sets Zero from accumulator AND memory and sets N/V from memory bits
+        7 and 6.
+        """
+        value = self._read_byte(self._fetch_word())
+        self.flag_z = (self.reg_a & value) == 0
+        self.flag_n = bool(value & 0x80)
+        self.flag_v = bool(value & 0x40)
+
     def _ins_lda_imm(self) -> None:
         """
         LDA (0xA9) - Load Accumulator, Immediate.
