@@ -21,7 +21,7 @@ Key generators:
 - generate_all_flag_combinations(): Tests all 128 flag combinations
 """
 
-from typing import Generator
+from collections.abc import Generator
 
 import pytest
 
