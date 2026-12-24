@@ -83,11 +83,11 @@ def generate_single_flag_combinations() -> (
         (flags_byte, flag_c, flag_z, flag_i, flag_d, flag_b, flag_v, flag_n)
 
     Generates:
-    - One case with all flags clear (0x00)
-    - Seven cases with one flag set at a time
-    - One case with all flags set (0xFE)
+    - One case with all flags clear (0x30)
+    - Six cases with one flag set at a time
+    - One case with all flags set (0xFF)
 
-    Total: 9 test cases covering flag isolation.
+    Total: 8 test cases covering flag isolation.
 
     This pattern is useful for testing individual flag behavior in:
     - Flag push/pull operations (PHP, PLP)
@@ -103,35 +103,35 @@ def generate_single_flag_combinations() -> (
     """
     combinations = []
     flag_bits = [
-        (7, "Carry"),
-        (6, "Zero"),
-        (5, "Interrupt"),
-        (4, "Decimal"),
-        (3, "Break"),
-        (2, "Overflow"),
-        (1, "Negative"),
+        (0, "Carry"),
+        (1, "Zero"),
+        (2, "Interrupt"),
+        (3, "Decimal"),
+        (6, "Overflow"),
+        (7, "Negative"),
     ]
 
     # All flags clear case
-    combinations.append((0x00, False, False, False, False, False, False, False))
+    combinations.append((0x30, False, False, False, False, True, False, False))
 
     # Individual flag cases
     for bit_pos, _name in flag_bits:
         flags_byte = 1 << bit_pos
-        flag_c = bool(flags_byte & (1 << 7))
-        flag_z = bool(flags_byte & (1 << 6))
-        flag_i = bool(flags_byte & (1 << 5))
-        flag_d = bool(flags_byte & (1 << 4))
-        flag_b = bool(flags_byte & (1 << 3))
-        flag_v = bool(flags_byte & (1 << 2))
-        flag_n = bool(flags_byte & (1 << 1))
+        flags_byte |= 0x30
+        flag_c = bool(flags_byte & (1 << 0))
+        flag_z = bool(flags_byte & (1 << 1))
+        flag_i = bool(flags_byte & (1 << 2))
+        flag_d = bool(flags_byte & (1 << 3))
+        flag_b = True
+        flag_v = bool(flags_byte & (1 << 6))
+        flag_n = bool(flags_byte & (1 << 7))
 
         combinations.append(
             (flags_byte, flag_c, flag_z, flag_i, flag_d, flag_b, flag_v, flag_n)
         )
 
     # All flags set case
-    combinations.append((0xFE, True, True, True, True, True, True, True))
+    combinations.append((0xFF, True, True, True, True, True, True, True))
 
     return combinations
 
@@ -139,16 +139,16 @@ def generate_single_flag_combinations() -> (
 def generate_all_flag_combinations() -> (
     list[tuple[int, bool, bool, bool, bool, bool, bool, bool]]
 ):
-    """Generate ALL valid flag byte combinations (128 total).
+    """Generate all valid status byte combinations (64 total).
 
     Returns list of tuples:
         (flags_byte, flag_c, flag_z, flag_i, flag_d, flag_b, flag_v, flag_n)
 
     This exhaustively tests all possible processor status configurations.
-    Includes even/odd flag bytes (bit 0 is unused in 6502).
+    Bits 4 and 5 are forced on; the Break state is not part of the byte.
 
     Use this for comprehensive validation of flag preservation/modification,
-    but be aware it generates 128 parametrized test cases.
+    but be aware it generates 64 parametrized test cases.
 
     Example usage for very thorough testing:
         @pytest.mark.parametrize(
@@ -158,19 +158,24 @@ def generate_all_flag_combinations() -> (
         def test_flags_exhaustive(self, flags_byte, flag_c, ...): ...
     """
     combinations = []
-    # Iterate through all possible flag combinations (2^7 = 128)
-    # Step by 2 to skip bit 0 variations (unused in 6502)
-    for flags_byte in range(0, 256, 2):
-        flag_c = bool(flags_byte & (1 << 7))
-        flag_z = bool(flags_byte & (1 << 6))
-        flag_i = bool(flags_byte & (1 << 5))
-        flag_d = bool(flags_byte & (1 << 4))
-        flag_b = bool(flags_byte & (1 << 3))
-        flag_v = bool(flags_byte & (1 << 2))
-        flag_n = bool(flags_byte & (1 << 1))
+    for mask in range(64):
+        status = 0x30
+        status |= (mask & 0x01) << 0
+        status |= (mask & 0x02) << 0
+        status |= (mask & 0x04) << 0
+        status |= (mask & 0x08) << 0
+        status |= (mask & 0x10) << 2
+        status |= (mask & 0x20) << 2
+        flag_c = bool(status & (1 << 0))
+        flag_z = bool(status & (1 << 1))
+        flag_i = bool(status & (1 << 2))
+        flag_d = bool(status & (1 << 3))
+        flag_b = True
+        flag_v = bool(status & (1 << 6))
+        flag_n = bool(status & (1 << 7))
 
         combinations.append(
-            (flags_byte, flag_c, flag_z, flag_i, flag_d, flag_b, flag_v, flag_n)
+            (status, flag_c, flag_z, flag_i, flag_d, flag_b, flag_v, flag_n)
         )
 
     return combinations
@@ -291,14 +296,14 @@ class TestPHP:
     with the correct bit layout onto the stack.
 
     Flag byte layout:
-        Bit 7: Carry (C)
-        Bit 6: Zero (Z)
-        Bit 5: Interrupt Disable (I)
-        Bit 4: Decimal Mode (D)
-        Bit 3: Break Command (B)
-        Bit 2: Overflow (V)
-        Bit 1: Negative (N)
-        Bit 0: (unused - always 0)
+        Bit 7: Negative (N)
+        Bit 6: Overflow (V)
+        Bit 5: Unused, forced on
+        Bit 4: Break flag, forced on
+        Bit 3: Decimal (D)
+        Bit 2: Interrupt Disable (I)
+        Bit 1: Zero (Z)
+        Bit 0: Carry (C)
     """
 
     def test_php_all_flags_set(self) -> None:
@@ -322,7 +327,7 @@ class TestPHP:
             0x01FC,
             3,
         )
-        assert memory[0x01FD] == 0xFE  # All bits set except bit 0
+        assert memory[0x01FD] == 0xFF
 
     def test_php_no_flags_set(self) -> None:
         """Test PHP with all flags clear."""
@@ -340,7 +345,7 @@ class TestPHP:
 
         cpu.execute(3)
 
-        assert memory[0x01FD] == 0x00
+        assert memory[0x01FD] == 0x30
 
     @pytest.mark.parametrize(
         (
@@ -502,14 +507,14 @@ class TestPLP:
     restores all processor status flags.
 
     Flag byte layout (matches PHP push format):
-        Bit 7: Carry (C)
-        Bit 6: Zero (Z)
-        Bit 5: Interrupt Disable (I)
-        Bit 4: Decimal Mode (D)
-        Bit 3: Break Command (B)
-        Bit 2: Overflow (V)
-        Bit 1: Negative (N)
-        Bit 0: (unused - ignored)
+        Bit 7: Negative (N)
+        Bit 6: Overflow (V)
+        Bit 5: Unused
+        Bit 4: Break flag
+        Bit 3: Decimal (D)
+        Bit 2: Interrupt Disable (I)
+        Bit 1: Zero (Z)
+        Bit 0: Carry (C)
     """
 
     def test_plp_all_flags_set(self) -> None:
@@ -518,7 +523,7 @@ class TestPLP:
         cpu = Processor(memory)
         cpu.reset()
         memory[Processor.PC_INIT] = 0x28  # PLP opcode
-        memory[0x01FE] = 0xFE  # All flags set except bit 0
+        memory[0x01FE] = 0xFF
 
         cpu.execute(4)
 
@@ -543,7 +548,7 @@ class TestPLP:
         cpu = Processor(memory)
         cpu.reset()
         memory[Processor.PC_INIT] = 0x28
-        memory[0x01FE] = 0x00
+        memory[0x01FE] = 0x30
 
         cpu.execute(4)
 
@@ -555,7 +560,21 @@ class TestPLP:
             cpu.flag_b,
             cpu.flag_v,
             cpu.flag_n,
-        ) == (False, False, False, False, False, False, False)
+        ) == (False, False, False, False, True, False, False)
+
+    def test_plp_preserves_internal_break_state(self) -> None:
+        """Test PLP ignores the Break position in the status byte."""
+        memory = Memory()
+        cpu = Processor(memory)
+        cpu.reset()
+        cpu.flag_b = False
+        memory[Processor.PC_INIT] = 0x28
+        memory[0x01FE] = 0x31
+
+        cpu.execute(4)
+
+        assert cpu.flag_c is True
+        assert cpu.flag_b is False
 
     @pytest.mark.parametrize(
         (
@@ -615,7 +634,7 @@ class TestPLP:
         cpu.reset()
         initial_sp = cpu.stack_pointer
         memory[Processor.PC_INIT] = 0x28
-        memory[initial_sp + 1] = 0x5A  # PLP reads from SP+1 after pop()
+        memory[initial_sp + 1] = 0x82  # PLP reads from SP+1 after pop()
 
         cpu.execute(4)
 

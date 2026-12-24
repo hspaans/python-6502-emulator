@@ -2427,9 +2427,9 @@ def test_cpu_ins_pha_imp() -> None:
 @pytest.mark.parametrize(
     ("value", "flag_n", "flag_z"),
     [
-        (0xAC, False, False),
-        (0xEC, False, True),
-        (0xAE, True, False),
+        (0x75, False, False),
+        (0x77, False, True),
+        (0xF5, True, False),
     ],
 )
 def test_cpu_ins_php_imp(value: int, flag_n: bool, flag_z: bool) -> None:
@@ -2505,9 +2505,9 @@ def test_cpu_ins_pla_imp() -> None:
 @pytest.mark.parametrize(
     ("value", "flag_n", "flag_z"),
     [
-        (0xAC, False, False),
-        (0xEC, False, True),
-        (0xAE, True, False),
+        (0x00, False, False),
+        (0x02, False, True),
+        (0x80, True, False),
     ],
 )
 def test_cpu_ins_plp_imp(value: int, flag_n: bool, flag_z: bool) -> None:

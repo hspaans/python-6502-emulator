@@ -1602,14 +1602,14 @@ class Processor:  # noqa: PLR904
         pointed to by the stack pointer. The stack pointer is then decremented.
 
         Flag byte layout:
-        Bit 7: Carry Flag (C)
-        Bit 6: Zero Flag (Z)
-        Bit 5: Interrupt Disable Flag (I)
-        Bit 4: Decimal Mode Flag (D)
-        Bit 3: Break Command (B)
-        Bit 2: Overflow Flag (V)
-        Bit 1: Negative Flag (N)
-        Bit 0: (unused)
+        Bit 7: Negative Flag (N)
+        Bit 6: Overflow Flag (V)
+        Bit 5: Unused, forced on
+        Bit 4: Break flag, forced on
+        Bit 3: Decimal Mode Flag (D)
+        Bit 2: Interrupt Disable Flag (I)
+        Bit 1: Zero Flag (Z)
+        Bit 0: Carry Flag (C)
 
         Assembly example:
         ```
@@ -1621,21 +1621,19 @@ class Processor:  # noqa: PLR904
 
         The instruction costs 1 byte and 3 cycles to complete.
         """
-        flags = 0x00
+        flags = 0x30
         if self.flag_n:
-            flags = flags | (1 << 1)
-        if self.flag_v:
-            flags = flags | (1 << 2)
-        if self.flag_b:
-            flags = flags | (1 << 3)
-        if self.flag_d:
-            flags = flags | (1 << 4)
-        if self.flag_i:
-            flags = flags | (1 << 5)
-        if self.flag_z:
-            flags = flags | (1 << 6)
-        if self.flag_c:
             flags = flags | (1 << 7)
+        if self.flag_v:
+            flags = flags | (1 << 6)
+        if self.flag_d:
+            flags = flags | (1 << 3)
+        if self.flag_i:
+            flags = flags | (1 << 2)
+        if self.flag_z:
+            flags = flags | (1 << 1)
+        if self.flag_c:
+            flags = flags | (1 << 0)
         self.push(flags)
         self.cycles += 1
 
@@ -1673,14 +1671,14 @@ class Processor:  # noqa: PLR904
         - 0x00 + 0x01 => 0x01
 
         Flag byte layout:
-        Bit 7: Carry Flag (C)
-        Bit 6: Zero Flag (Z)
-        Bit 5: Interrupt Disable Flag (I)
-        Bit 4: Decimal Mode Flag (D)
-        Bit 3: Break Command (B)
-        Bit 2: Overflow Flag (V)
-        Bit 1: Negative Flag (N)
-        Bit 0: (unused)
+        Bit 7: Negative Flag (N)
+        Bit 6: Overflow Flag (V)
+        Bit 5: Unused
+        Bit 4: Break flag
+        Bit 3: Decimal Mode Flag (D)
+        Bit 2: Interrupt Disable Flag (I)
+        Bit 1: Zero Flag (Z)
+        Bit 0: Carry Flag (C)
 
         Assembly example:
         ```
@@ -1693,11 +1691,10 @@ class Processor:  # noqa: PLR904
         The instruction costs 1 byte and 4 cycles to complete.
         """
         flags = self.pop()
-        self.flag_n = bool(flags & (1 << 1))
-        self.flag_v = bool(flags & (1 << 2))
-        self.flag_b = bool(flags & (1 << 3))
-        self.flag_d = bool(flags & (1 << 4))
-        self.flag_i = bool(flags & (1 << 5))
-        self.flag_z = bool(flags & (1 << 6))
-        self.flag_c = bool(flags & (1 << 7))
+        self.flag_n = bool(flags & (1 << 7))
+        self.flag_v = bool(flags & (1 << 6))
+        self.flag_d = bool(flags & (1 << 3))
+        self.flag_i = bool(flags & (1 << 2))
+        self.flag_z = bool(flags & (1 << 1))
+        self.flag_c = bool(flags & (1 << 0))
         self.cycles += 2
