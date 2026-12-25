@@ -1,0 +1,46 @@
+---
+name: Auto Assign User and Project
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+env:
+  ASSIGNEES: ${{ vars.DEFAULT_ASSIGNEES }}
+  PROJECT_URL: ${{ vars.DEFAULT_PROJECT_URL }}
+
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign users
+        if: env.ASSIGNEES != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const assignees = process.env.ASSIGNEES
+              .split(',')
+              .map(user => user.trim())
+              .filter(Boolean);
+
+            if (assignees.length > 0) {
+              await github.rest.issues.addAssignees({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                assignees: assignees
+              });
+            }
+
+      - name: Add to project
+        if: env.PROJECT_URL != ''
+        uses: actions/add-to-project@v1
+        with:
+          project-url: ${{ env.PROJECT_URL }}
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
