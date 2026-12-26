@@ -21,7 +21,7 @@ jobs:
     steps:
       - name: Assign users
         if: env.ASSIGNEES != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const assignees = process.env.ASSIGNEES
@@ -40,7 +40,7 @@ jobs:
 
       - name: Add to project
         if: env.PROJECT_URL != ''
-        uses: actions/add-to-project@v1
+        uses: actions/add-to-project@v2
         with:
           project-url: ${{ env.PROJECT_URL }}
           github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
