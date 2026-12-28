@@ -5,7 +5,7 @@ import pytest
 from m6502 import Memory
 
 
-@pytest.mark.parametrize("size", [0x0200, 0xFFFF])
+@pytest.mark.parametrize("size", [0x0200, 0xFFFF, 0x10000])
 def test_init_memory_size(size: int) -> None:
     """
     Verify with invalid memory sizes.
@@ -19,7 +19,7 @@ def test_init_memory_size(size: int) -> None:
     assert len(memory.memory) == size
 
 
-@pytest.mark.parametrize("size", [0x01FF, 0x010000])
+@pytest.mark.parametrize("size", [0x01FF, 0x10001])
 def test_init_memory_valueerror(size: int) -> None:
     """
     Verify with invalid memory sizes.
@@ -70,3 +70,30 @@ def test_write_vector(i: int) -> None:
     memory = Memory()
     memory[i] = 0xA5
     assert memory[i] == 0xA5
+
+
+@pytest.mark.parametrize("address", [-1, 0x10000])
+def test_read_invalid_address(address: int) -> None:
+    memory = Memory()
+    with pytest.raises(ValueError, match="Memory address is not valid"):
+        _ = memory[address]
+
+
+@pytest.mark.parametrize("address", [-1, 0x10000])
+def test_write_invalid_address(address: int) -> None:
+    memory = Memory()
+    with pytest.raises(ValueError, match="Memory address is not valid"):
+        memory[address] = 0xA5
+
+
+@pytest.mark.parametrize("value", [-1, 0x100, 1.5])
+def test_write_invalid_value(value: int) -> None:
+    memory = Memory()
+    with pytest.raises(ValueError, match="Value is not a valid byte"):
+        memory[0] = value
+
+
+def test_write_last_address() -> None:
+    memory = Memory()
+    memory[0xFFFF] = 0xA5
+    assert memory[0xFFFF] == 0xA5

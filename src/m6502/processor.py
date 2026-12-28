@@ -397,7 +397,7 @@ class Processor:  # noqa: PLR904
         :return: None
         """
         address = self._fetch_byte()
-        self._write_byte(address, self._read_byte(address) - 1)
+        self._write_byte(address, (self._read_byte(address) - 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -408,7 +408,7 @@ class Processor:  # noqa: PLR904
         :return: None
         """
         address = (self._fetch_byte() + self._read_register_x()) & 0xFF
-        self._write_byte(address, self._read_byte(address) - 1)
+        self._write_byte(address, (self._read_byte(address) - 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -419,7 +419,7 @@ class Processor:  # noqa: PLR904
         :return: None
         """
         address = self._fetch_word()
-        self._write_byte(address, self._read_byte(address) - 1)
+        self._write_byte(address, (self._read_byte(address) - 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -430,7 +430,7 @@ class Processor:  # noqa: PLR904
         :return: None
         """
         address = self._fetch_word() + self._read_register_x()
-        self._write_byte(address, self._read_byte(address) - 1)
+        self._write_byte(address, (self._read_byte(address) - 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -473,7 +473,7 @@ class Processor:  # noqa: PLR904
         The instruction costs 2 bytes and 5 cycles to complete.
         """
         address = self._fetch_byte()
-        self._write_byte(address, self._read_byte(address) + 1)
+        self._write_byte(address, (self._read_byte(address) + 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -499,7 +499,7 @@ class Processor:  # noqa: PLR904
         The instruction costs 2 bytes and 6 cycles to complete.
         """
         address = (self._fetch_byte() + self._read_register_x()) & 0xFF
-        self._write_byte(address, self._read_byte(address) + 1)
+        self._write_byte(address, (self._read_byte(address) + 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -523,7 +523,7 @@ class Processor:  # noqa: PLR904
         The instruction costs 3 bytes and 6 cycles to complete.
         """
         address = self._fetch_word()
-        self._write_byte(address, self._read_byte(address) + 1)
+        self._write_byte(address, (self._read_byte(address) + 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
@@ -551,7 +551,7 @@ class Processor:  # noqa: PLR904
         The instruction costs 3 bytes and 7 cycles to complete.
         """
         address = self._fetch_word() + self._read_register_x()
-        self._write_byte(address, self._read_byte(address) + 1)
+        self._write_byte(address, (self._read_byte(address) + 1) & 0xFF)
         self._evaluate_flags_nz(self.memory[address])
         self.cycles += 1
 
