@@ -10,11 +10,11 @@ class Memory:
     random data causing issues.
     """
 
-    def __init__(self, size: int = 0x10000) -> None:
+    def __init__(self, size: int | None = 0x10000) -> None:
         """
         Initialize the memory.
 
-        :param int size: The size of the memory
+        :param int | None size: The size of the memory
         :raises ValueError: Memory size is not valid
         """
         if size is None:
