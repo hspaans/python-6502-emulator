@@ -35,7 +35,7 @@ class Memory:
         :rtype: int
         :raises ValueError: Memory address is not valid
         """
-        if 0x0000 < address > self.size:
+        if not 0x0000 <= address < self.size:
             raise ValueError("Memory address is not valid")
         return self.memory[address]
 
@@ -50,9 +50,9 @@ class Memory:
         :raises ValueError: Memory address is not valid
         :raises ValueError: Size of value exceed byte size
         """
-        if 0x0000 < address > self.size:
+        if not 0x0000 <= address < self.size:
             raise ValueError("Memory address is not valid")
-        if value.bit_length() > 8:
+        if not 0x00 <= value <= 0xFF:
             raise ValueError("Value too large")
         self.memory[address] = value
         return self.memory[address]
