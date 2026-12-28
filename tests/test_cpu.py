@@ -481,10 +481,10 @@ def test_cpu_ins_clv_imp() -> None:
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-1, -2, False, True),
-        (0, -1, False, True),
+        (0, 0xFF, False, True),
         (1, 0, True, False),
         (2, 1, False, False),
+        (0xFF, 0xFE, False, True),
     ],
 )
 def test_cpu_ins_dec_zp(value: int, expected: int, flag_z: bool, flag_n: bool) -> None:
@@ -531,14 +531,14 @@ def test_cpu_ins_dec_zp(value: int, expected: int, flag_z: bool, flag_n: bool) -
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n", "reg_x", "memory_location"),
     [
-        (-1, -2, False, True, 0x0F, 0x8F),
-        (0, -1, False, True, 0x0F, 0x8F),
+        (0, 0xFF, False, True, 0x0F, 0x8F),
         (1, 0, True, False, 0x0F, 0x8F),
         (2, 1, False, False, 0x0F, 0x8F),
-        (-1, -2, False, True, 0xFF, 0x7F),
-        (0, -1, False, True, 0xFF, 0x7F),
+        (0xFF, 0xFE, False, True, 0x0F, 0x8F),
+        (0, 0xFF, False, True, 0xFF, 0x7F),
         (1, 0, True, False, 0xFF, 0x7F),
         (2, 1, False, False, 0xFF, 0x7F),
+        (0xFF, 0xFE, False, True, 0xFF, 0x7F),
     ],
 )
 def test_cpu_ins_dec_zpx(
@@ -587,10 +587,10 @@ def test_cpu_ins_dec_zpx(
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-1, -2, False, True),
-        (0, -1, False, True),
+        (0, 0xFF, False, True),
         (1, 0, True, False),
         (2, 1, False, False),
+        (0xFF, 0xFE, False, True),
     ],
 )
 def test_cpu_ins_dec_abs(value: int, expected: int, flag_z: bool, flag_n: bool) -> None:
@@ -629,10 +629,10 @@ def test_cpu_ins_dec_abs(value: int, expected: int, flag_z: bool, flag_n: bool) 
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-1, -2, False, True),
-        (0, -1, False, True),
+        (0, 0xFF, False, True),
         (1, 0, True, False),
         (2, 1, False, False),
+        (0xFF, 0xFE, False, True),
     ],
 )
 def test_cpu_ins_dec_abx(value: int, expected: int, flag_z: bool, flag_n: bool) -> None:
@@ -775,8 +775,8 @@ def test_cpu_ins_dey_imp(value: int, expected: int, flag_z: bool, flag_n: bool) 
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-2, -1, False, True),
-        (-1, 0, True, False),
+        (0xFE, 0xFF, False, True),
+        (0xFF, 0, True, False),
         (0, 1, False, False),
         (1, 2, False, False),
     ],
@@ -825,12 +825,12 @@ def test_cpu_ins_inc_zp(value: int, expected: int, flag_z: bool, flag_n: bool) -
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n", "reg_x", "memory_location"),
     [
-        (-2, -1, False, True, 0x0F, 0x8F),
-        (-1, 0, True, False, 0x0F, 0x8F),
+        (0xFE, 0xFF, False, True, 0x0F, 0x8F),
+        (0xFF, 0, True, False, 0x0F, 0x8F),
         (0, 1, False, False, 0x0F, 0x8F),
         (1, 2, False, False, 0x0F, 0x8F),
-        (-2, -1, False, True, 0xFF, 0x7F),
-        (-1, 0, True, False, 0xFF, 0x7F),
+        (0xFE, 0xFF, False, True, 0xFF, 0x7F),
+        (0xFF, 0, True, False, 0xFF, 0x7F),
         (0, 1, False, False, 0xFF, 0x7F),
         (1, 2, False, False, 0xFF, 0x7F),
     ],
@@ -894,8 +894,8 @@ def test_cpu_ins_inc_zpx(
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-2, -1, False, True),
-        (-1, 0, True, False),
+        (0xFE, 0xFF, False, True),
+        (0xFF, 0, True, False),
         (0, 1, False, False),
         (1, 2, False, False),
     ],
@@ -945,8 +945,8 @@ def test_cpu_ins_inc_abs(value: int, expected: int, flag_z: bool, flag_n: bool) 
 @pytest.mark.parametrize(
     ("value", "expected", "flag_z", "flag_n"),
     [
-        (-2, -1, False, True),
-        (-1, 0, True, False),
+        (0xFE, 0xFF, False, True),
+        (0xFF, 0, True, False),
         (0, 1, False, False),
         (1, 2, False, False),
     ],

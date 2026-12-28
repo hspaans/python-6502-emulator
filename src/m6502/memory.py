@@ -10,18 +10,18 @@ class Memory:
     random data causing issues.
     """
 
-    def __init__(self, size: int = 0xFFFF) -> None:
+    def __init__(self, size: int | None = 0x10000) -> None:
         """
         Initialize the memory.
 
-        :param int size: The size of the memory
+        :param int | None size: The size of the memory
         :raises ValueError: Memory size is not valid
         """
         if size is None:
-            size = 0xFFFF
+            size = 0x10000
         if size < 0x0200:
             raise ValueError("Memory size is not valid")
-        if size > 0xFFFF:
+        if size > 0x10000:
             raise ValueError("Memory size is not valid")
         self.size = size
         self.memory = [0] * self.size
@@ -35,7 +35,7 @@ class Memory:
         :rtype: int
         :raises ValueError: Memory address is not valid
         """
-        if 0x0000 < address > self.size:
+        if not isinstance(address, int) or not 0 <= address < self.size:
             raise ValueError("Memory address is not valid")
         return self.memory[address]
 
@@ -48,11 +48,11 @@ class Memory:
         :return: The value written to the specified memory address
         :rtype: int
         :raises ValueError: Memory address is not valid
-        :raises ValueError: Size of value exceed byte size
+        :raises ValueError: Value is not a valid byte
         """
-        if 0x0000 < address > self.size:
+        if not isinstance(address, int) or not 0 <= address < self.size:
             raise ValueError("Memory address is not valid")
-        if value.bit_length() > 8:
-            raise ValueError("Value too large")
+        if not isinstance(value, int) or not 0 <= value <= 0xFF:
+            raise ValueError("Value is not a valid byte")
         self.memory[address] = value
         return self.memory[address]
