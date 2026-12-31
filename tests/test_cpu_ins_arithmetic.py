@@ -4,7 +4,6 @@ import pytest
 
 from m6502 import Memory, Processor
 
-
 ACCUMULATOR_MODES = [
     (0x69, "imm", 2),
     (0x65, "zp", 3),
@@ -139,19 +138,17 @@ def test_cmp_addressing_modes(opcode: int, addressing: str, cycles: int) -> None
 
 
 @pytest.mark.parametrize(
-    ("opcode", "addressing", "cycles", "register"),
+    ("opcode", "addressing", "cycles"),
     [
-        (0xE0, "imm", 2, "x"),
-        (0xE4, "zp", 3, "x"),
-        (0xEC, "abs", 4, "x"),
-        (0xC0, "imm", 2, "y"),
-        (0xC4, "zp", 3, "y"),
-        (0xCC, "abs", 4, "y"),
+        (0xE0, "imm", 2),
+        (0xE4, "zp", 3),
+        (0xEC, "abs", 4),
+        (0xC0, "imm", 2),
+        (0xC4, "zp", 3),
+        (0xCC, "abs", 4),
     ],
 )
-def test_cpx_cpy_addressing_modes(
-    opcode: int, addressing: str, cycles: int, register: str
-) -> None:
+def test_cpx_cpy_addressing_modes(opcode: int, addressing: str, cycles: int) -> None:
     """Verify CPX and CPY across their addressing modes."""
     memory = Memory()
     cpu = Processor(memory)

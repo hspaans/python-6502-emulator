@@ -332,15 +332,11 @@ class Processor:  # noqa: PLR904
         """Add an operand and the carry flag to the accumulator."""
         binary_sum = self.reg_a + operand + int(self.flag_c)
         result = binary_sum & 0xFF
-        self.flag_v = bool(
-            (~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80
-        )
+        self.flag_v = bool((~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80)
 
         if self.flag_d:
             result = binary_sum
-            if (self.reg_a & 0x0F) + (operand & 0x0F) + int(
-                self.flag_c
-            ) > 0x09:
+            if (self.reg_a & 0x0F) + (operand & 0x0F) + int(self.flag_c) > 0x09:
                 result += 0x06
             if result > 0x99:
                 result += 0x60
@@ -357,9 +353,7 @@ class Processor:  # noqa: PLR904
         borrow = 1 - int(self.flag_c)
         binary_difference = self.reg_a - operand - borrow
         result = binary_difference & 0xFF
-        self.flag_v = bool(
-            ((self.reg_a ^ result) & (self.reg_a ^ operand)) & 0x80
-        )
+        self.flag_v = bool(((self.reg_a ^ result) & (self.reg_a ^ operand)) & 0x80)
         self.flag_c = binary_difference >= 0
 
         if self.flag_d:
