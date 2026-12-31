@@ -112,8 +112,18 @@ def test_sbc_addressing_modes(opcode: int, addressing: str, cycles: int) -> None
 
     cpu.execute(cycles)
 
-    assert (cpu.reg_a, cpu.program_counter, cpu.cycles) == (0x10, next_pc, cycles)
-    assert (cpu.flag_c, cpu.flag_z, cpu.flag_n, cpu.flag_v) == (
+    assert (
+        cpu.reg_a,
+        cpu.program_counter,
+        cpu.cycles,
+        cpu.flag_c,
+        cpu.flag_z,
+        cpu.flag_n,
+        cpu.flag_v,
+    ) == (
+        0x10,
+        next_pc,
+        cycles,
         True,
         False,
         False,
