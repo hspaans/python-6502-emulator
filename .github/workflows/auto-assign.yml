@@ -4,8 +4,6 @@ name: Auto Assign User and Project
 on:
   issues:
     types: [opened]
-  pull_request_target:
-    types: [opened]
 
 permissions:
   issues: write
