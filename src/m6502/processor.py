@@ -333,12 +333,16 @@ class Processor:  # noqa: PLR904
         binary_sum = self.reg_a + operand + int(self.flag_c)
         result = binary_sum & 0xFF
         self.flag_v = bool((~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80)
+        self._evaluate_flags_nz(result)
 
         if self.flag_d:
-            result = binary_sum
-            if (self.reg_a & 0x0F) + (operand & 0x0F) + int(self.flag_c) > 0x09:
-                result += 0x06
-            if result > 0x99:
+            low_sum = (self.reg_a & 0x0F) + (operand & 0x0F) + int(self.flag_c)
+            if low_sum > 0x09:
+                low_sum = ((low_sum + 0x06) & 0x0F) + 0x10
+            result = (self.reg_a & 0xF0) + (operand & 0xF0) + low_sum
+            self.flag_n = bool(result & 0x80)
+            self.flag_v = bool((~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80)
+            if result >= 0xA0:
                 result += 0x60
             self.flag_c = result > 0xFF
             result &= 0xFF
@@ -346,7 +350,6 @@ class Processor:  # noqa: PLR904
             self.flag_c = binary_sum > 0xFF
 
         self.reg_a = result
-        self._evaluate_flags_nz(result)
 
     def _sbc(self, operand: int) -> None:
         """Subtract an operand and borrow from the accumulator."""
@@ -365,7 +368,7 @@ class Processor:  # noqa: PLR904
             result &= 0xFF
 
         self.reg_a = result
-        self._evaluate_flags_nz(result)
+        self._evaluate_flags_nz(binary_difference & 0xFF)
 
     def _compare(self, register: int, operand: int) -> None:
         """Compare a register with an operand and update C, N, and Z."""
