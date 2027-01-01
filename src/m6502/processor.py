@@ -563,7 +563,9 @@ class Processor:  # noqa: PLR904
         disable interrupts, and load the interrupt vector.
         The instruction costs 1 byte plus padding and 7 cycles to complete.
         """
+        self.program_counter &= 0xFFFF
         self._fetch_byte()
+        self.program_counter &= 0xFFFF
         self.push(self.program_counter >> 8)
         self.push(self.program_counter & 0xFF)
 
