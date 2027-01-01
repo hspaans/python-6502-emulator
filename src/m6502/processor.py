@@ -584,9 +584,7 @@ class Processor:  # noqa: PLR904
 
         self.flag_i = True
         self.flag_b = True
-        self.program_counter = self._read_byte(0xFFFE) | (
-            self._read_byte(0xFFFF) << 8
-        )
+        self.program_counter = self._read_byte(0xFFFE) | (self._read_byte(0xFFFF) << 8)
 
     def _ins_rti_imp(self) -> None:
         """
