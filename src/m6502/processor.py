@@ -555,6 +555,54 @@ class Processor:  # noqa: PLR904
         self.program_counter = ((high << 8) | low) + 1
         self.cycles += 3
 
+    def _branch(self, condition: bool) -> None:
+        """Branch by a signed relative offset when the condition is true."""
+        self.program_counter &= 0xFFFF
+        offset = self._fetch_byte()
+        self.program_counter &= 0xFFFF
+        origin = self.program_counter
+        if offset >= 0x80:
+            offset -= 0x100
+
+        if condition:
+            target = (origin + offset) & 0xFFFF
+            self.cycles += 1
+            if (origin & 0xFF00) != (target & 0xFF00):
+                self.cycles += 1
+            self.program_counter = target
+
+    def _ins_bcc_rel(self) -> None:
+        """BCC - Branch on Carry Clear."""
+        self._branch(not self.flag_c)
+
+    def _ins_bcs_rel(self) -> None:
+        """BCS - Branch on Carry Set."""
+        self._branch(self.flag_c)
+
+    def _ins_beq_rel(self) -> None:
+        """BEQ - Branch on Equal."""
+        self._branch(self.flag_z)
+
+    def _ins_bmi_rel(self) -> None:
+        """BMI - Branch on Minus."""
+        self._branch(self.flag_n)
+
+    def _ins_bne_rel(self) -> None:
+        """BNE - Branch on Not Equal."""
+        self._branch(not self.flag_z)
+
+    def _ins_bpl_rel(self) -> None:
+        """BPL - Branch on Plus."""
+        self._branch(not self.flag_n)
+
+    def _ins_bvc_rel(self) -> None:
+        """BVC - Branch on Overflow Clear."""
+        self._branch(not self.flag_v)
+
+    def _ins_bvs_rel(self) -> None:
+        """BVS - Branch on Overflow Set."""
+        self._branch(self.flag_v)
+
     def execute(self, cycles: int = 0) -> None:
         """
         Execute code for X amount of cycles. Or until a breakpoint is reached.
