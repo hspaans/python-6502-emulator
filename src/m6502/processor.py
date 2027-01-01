@@ -292,6 +292,91 @@ class Processor:  # noqa: PLR904
         self._evaluate_flag_n(data)
         self._evaluate_flag_z(data)
 
+    def _read_arithmetic_operand(self, addressing: str) -> int:
+        """Read an operand using an arithmetic instruction's addressing mode."""
+        if addressing == "imm":
+            value = self._fetch_byte()
+        elif addressing == "zp":
+            value = self._read_byte(self._fetch_byte())
+        elif addressing == "zpx":
+            address = (self._fetch_byte() + self.reg_x) & 0xFF
+            self.cycles += 1
+            value = self._read_byte(address)
+        elif addressing == "abs":
+            value = self._read_byte(self._fetch_word())
+        elif addressing in ("abx", "aby"):
+            base = self._fetch_word()
+            offset = self.reg_x if addressing == "abx" else self.reg_y
+            if ((base & 0xFF) + offset) > 0xFF:
+                self.cycles += 1
+            value = self._read_byte((base + offset) & 0xFFFF)
+        elif addressing == "inx":
+            pointer = (self._fetch_byte() + self.reg_x) & 0xFF
+            low = self._read_byte(pointer)
+            high = self._read_byte((pointer + 1) & 0xFF)
+            self.cycles += 1
+            value = self._read_byte(low | (high << 8))
+        elif addressing == "iny":
+            pointer = self._fetch_byte()
+            low = self._read_byte(pointer)
+            high = self._read_byte((pointer + 1) & 0xFF)
+            base = low | (high << 8)
+            if ((base & 0xFF) + self.reg_y) > 0xFF:
+                self.cycles += 1
+            value = self._read_byte((base + self.reg_y) & 0xFFFF)
+        else:
+            raise ValueError(f"Unsupported arithmetic addressing mode: {addressing}")
+        return value
+
+    def _adc(self, operand: int) -> None:
+        """Add an operand and the carry flag to the accumulator."""
+        binary_sum = self.reg_a + operand + int(self.flag_c)
+        result = binary_sum & 0xFF
+        self.flag_v = bool((~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80)
+        self._evaluate_flags_nz(result)
+
+        if self.flag_d:
+            low_sum = (self.reg_a & 0x0F) + (operand & 0x0F) + int(self.flag_c)
+            if low_sum > 0x09:
+                low_sum = ((low_sum + 0x06) & 0x0F) + 0x10
+            result = (self.reg_a & 0xF0) + (operand & 0xF0) + low_sum
+            self.flag_n = bool(result & 0x80)
+            self.flag_v = bool((~(self.reg_a ^ operand) & (self.reg_a ^ result)) & 0x80)
+            if result >= 0xA0:
+                result += 0x60
+            self.flag_c = result > 0xFF
+            result &= 0xFF
+        else:
+            self.flag_c = binary_sum > 0xFF
+
+        self.reg_a = result
+
+    def _sbc(self, operand: int) -> None:
+        """Subtract an operand and borrow from the accumulator."""
+        borrow = 1 - int(self.flag_c)
+        binary_difference = self.reg_a - operand - borrow
+        result = binary_difference & 0xFF
+        self.flag_v = bool(((self.reg_a ^ result) & (self.reg_a ^ operand)) & 0x80)
+        self.flag_c = binary_difference >= 0
+
+        if self.flag_d:
+            low_difference = (self.reg_a & 0x0F) - (operand & 0x0F) - borrow
+            if low_difference < 0:
+                low_difference = ((low_difference - 0x06) & 0x0F) - 0x10
+            result = (self.reg_a & 0xF0) - (operand & 0xF0) + low_difference
+            if result < 0:
+                result -= 0x60
+            result &= 0xFF
+
+        self.reg_a = result
+        self._evaluate_flags_nz(binary_difference & 0xFF)
+
+    def _compare(self, register: int, operand: int) -> None:
+        """Compare a register with an operand and update C, N, and Z."""
+        difference = (register - operand) & 0xFF
+        self.flag_c = register >= operand
+        self._evaluate_flags_nz(difference)
+
     def execute(self, cycles: int = 0) -> None:
         """
         Execute code for X amount of cycles. Or until a breakpoint is reached.
@@ -596,6 +681,96 @@ class Processor:  # noqa: PLR904
         """
         self.reg_y = self._read_register_y() + 1
         self._evaluate_flags_nz(self.reg_y)
+
+    def _ins_adc_imm(self) -> None:
+        self._adc(self._read_arithmetic_operand("imm"))
+
+    def _ins_adc_zp(self) -> None:
+        self._adc(self._read_arithmetic_operand("zp"))
+
+    def _ins_adc_zpx(self) -> None:
+        self._adc(self._read_arithmetic_operand("zpx"))
+
+    def _ins_adc_abs(self) -> None:
+        self._adc(self._read_arithmetic_operand("abs"))
+
+    def _ins_adc_abx(self) -> None:
+        self._adc(self._read_arithmetic_operand("abx"))
+
+    def _ins_adc_aby(self) -> None:
+        self._adc(self._read_arithmetic_operand("aby"))
+
+    def _ins_adc_inx(self) -> None:
+        self._adc(self._read_arithmetic_operand("inx"))
+
+    def _ins_adc_iny(self) -> None:
+        self._adc(self._read_arithmetic_operand("iny"))
+
+    def _ins_sbc_imm(self) -> None:
+        self._sbc(self._read_arithmetic_operand("imm"))
+
+    def _ins_sbc_zp(self) -> None:
+        self._sbc(self._read_arithmetic_operand("zp"))
+
+    def _ins_sbc_zpx(self) -> None:
+        self._sbc(self._read_arithmetic_operand("zpx"))
+
+    def _ins_sbc_abs(self) -> None:
+        self._sbc(self._read_arithmetic_operand("abs"))
+
+    def _ins_sbc_abx(self) -> None:
+        self._sbc(self._read_arithmetic_operand("abx"))
+
+    def _ins_sbc_aby(self) -> None:
+        self._sbc(self._read_arithmetic_operand("aby"))
+
+    def _ins_sbc_inx(self) -> None:
+        self._sbc(self._read_arithmetic_operand("inx"))
+
+    def _ins_sbc_iny(self) -> None:
+        self._sbc(self._read_arithmetic_operand("iny"))
+
+    def _ins_cmp_imm(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("imm"))
+
+    def _ins_cmp_zp(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("zp"))
+
+    def _ins_cmp_zpx(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("zpx"))
+
+    def _ins_cmp_abs(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("abs"))
+
+    def _ins_cmp_abx(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("abx"))
+
+    def _ins_cmp_aby(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("aby"))
+
+    def _ins_cmp_inx(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("inx"))
+
+    def _ins_cmp_iny(self) -> None:
+        self._compare(self.reg_a, self._read_arithmetic_operand("iny"))
+
+    def _ins_cpx_imm(self) -> None:
+        self._compare(self.reg_x, self._read_arithmetic_operand("imm"))
+
+    def _ins_cpx_zp(self) -> None:
+        self._compare(self.reg_x, self._read_arithmetic_operand("zp"))
+
+    def _ins_cpx_abs(self) -> None:
+        self._compare(self.reg_x, self._read_arithmetic_operand("abs"))
+
+    def _ins_cpy_imm(self) -> None:
+        self._compare(self.reg_y, self._read_arithmetic_operand("imm"))
+
+    def _ins_cpy_zp(self) -> None:
+        self._compare(self.reg_y, self._read_arithmetic_operand("zp"))
+
+    def _ins_cpy_abs(self) -> None:
+        self._compare(self.reg_y, self._read_arithmetic_operand("abs"))
 
     def _ins_and_imm(self) -> None:
         """
