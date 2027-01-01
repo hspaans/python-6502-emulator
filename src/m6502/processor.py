@@ -555,6 +555,58 @@ class Processor:  # noqa: PLR904
         self.program_counter = ((high << 8) | low) + 1
         self.cycles += 3
 
+    def _ins_brk_imp(self) -> None:
+        """
+        BRK (0x00) - Force Interrupt.
+
+        Skip the padding byte, push the return address and processor status,
+        disable interrupts, and load the interrupt vector.
+        The instruction costs 1 byte plus padding and 7 cycles to complete.
+        """
+        self.program_counter &= 0xFFFF
+        self._fetch_byte()
+        self.program_counter &= 0xFFFF
+        self.push(self.program_counter >> 8)
+        self.push(self.program_counter & 0xFF)
+
+        flags = 0x30
+        if self.flag_n:
+            flags |= 1 << 7
+        if self.flag_v:
+            flags |= 1 << 6
+        if self.flag_d:
+            flags |= 1 << 3
+        if self.flag_i:
+            flags |= 1 << 2
+        if self.flag_z:
+            flags |= 1 << 1
+        if self.flag_c:
+            flags |= 1 << 0
+        self.push(flags)
+
+        self.flag_i = True
+        self.flag_b = True
+        self.program_counter = self._read_byte(0xFFFE) | (self._read_byte(0xFFFF) << 8)
+
+    def _ins_rti_imp(self) -> None:
+        """
+        RTI (0x40) - Return from Interrupt.
+
+        Restore the processor status and program counter from the stack.
+        The instruction costs 1 byte and 6 cycles to complete.
+        """
+        flags = self.pop()
+        self.flag_n = bool(flags & (1 << 7))
+        self.flag_v = bool(flags & (1 << 6))
+        self.flag_d = bool(flags & (1 << 3))
+        self.flag_i = bool(flags & (1 << 2))
+        self.flag_z = bool(flags & (1 << 1))
+        self.flag_c = bool(flags & (1 << 0))
+        low = self.pop()
+        high = self.pop()
+        self.program_counter = (high << 8) | low
+        self.cycles += 2
+
     def _branch(self, condition: bool) -> None:
         """Branch by a signed relative offset when the condition is true."""
         self.program_counter &= 0xFFFF
