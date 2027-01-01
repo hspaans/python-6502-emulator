@@ -77,6 +77,45 @@ def load_operand(
     return Processor.PC_INIT + 2
 
 
+@pytest.mark.parametrize(
+    ("opcode", "index", "operands", "data", "cycles"),
+    [
+        (0x7D, 1, (0x00, 0x02), {0x0201: 0x10}, 4),
+        (0x79, 1, (0x00, 0x02), {0x0201: 0x10}, 4),
+        (0x71, 1, (0x80,), {0x80: 0x00, 0x81: 0x02, 0x0201: 0x10}, 5),
+        (0x75, 1, (0xFF,), {0x00: 0x10}, 4),
+        (0x61, 0, (0xFF,), {0xFF: 0x00, 0x00: 0x03, 0x0300: 0x10}, 6),
+        (0x61, 1, (0xFF,), {0x00: 0x00, 0x01: 0x03, 0x0300: 0x10}, 6),
+        (0x71, 1, (0xFF,), {0xFF: 0x00, 0x00: 0x03, 0x0301: 0x10}, 5),
+    ],
+)
+def test_arithmetic_operand_boundaries(
+    opcode: int,
+    index: int,
+    operands: tuple[int, ...],
+    data: dict[int, int],
+    cycles: int,
+) -> None:
+    """Exercise shared arithmetic operand wrapping and no-crossing timing."""
+    memory = Memory()
+    cpu = Processor(memory)
+    cpu.reset()
+    cpu.reg_a = 0x20
+    cpu.reg_x = cpu.reg_y = index
+    cpu.flag_c = False
+    memory[Processor.PC_INIT] = opcode
+    for offset, value in enumerate(operands, start=1):
+        memory[Processor.PC_INIT + offset] = value
+    for address, value in data.items():
+        memory[address] = value
+
+    cpu.execute(cycles)
+
+    assert cpu.reg_a == 0x30
+    assert cpu.program_counter == Processor.PC_INIT + 1 + len(operands)
+    assert cpu.cycles == cycles
+
+
 @pytest.mark.parametrize(("opcode", "addressing", "cycles"), ACCUMULATOR_MODES)
 def test_adc_addressing_modes(opcode: int, addressing: str, cycles: int) -> None:
     """Verify ADC operands in every addressing mode."""
@@ -305,3 +344,42 @@ def test_decimal_arithmetic(
     cpu.execute(2)
 
     assert (cpu.reg_a, cpu.flag_c) == (result, carry_out)
+
+
+@pytest.mark.parametrize(
+    ("opcode", "accumulator", "operand", "carry_in", "negative", "zero", "overflow"),
+    [
+        (0x69, 0x99, 0x01, False, True, False, False),
+        (0x69, 0x79, 0x00, True, True, False, True),
+        (0x69, 0x00, 0x00, False, False, True, False),
+        (0xE9, 0x10, 0x01, True, False, False, False),
+        (0xE9, 0x00, 0x01, True, True, False, False),
+        (0xE9, 0x80, 0x01, True, False, False, True),
+        (0xE9, 0x00, 0x00, True, False, True, False),
+        (0xE9, 0x00, 0x80, True, True, False, True),
+    ],
+)
+def test_decimal_arithmetic_flags(
+    opcode: int,
+    accumulator: int,
+    operand: int,
+    carry_in: bool,
+    negative: bool,
+    zero: bool,
+    overflow: bool,
+) -> None:
+    """Verify NMOS decimal flags independently of the adjusted accumulator."""
+    memory = Memory()
+    cpu = Processor(memory)
+    cpu.reset()
+    cpu.reg_a = accumulator
+    cpu.flag_d = True
+    cpu.flag_c = carry_in
+    cpu.flag_n = not negative
+    cpu.flag_z = not zero
+    cpu.flag_v = not overflow
+    load_operand(memory, cpu, opcode, "imm", operand)
+
+    cpu.execute(2)
+
+    assert (cpu.flag_n, cpu.flag_z, cpu.flag_v) == (negative, zero, overflow)

@@ -360,9 +360,10 @@ class Processor:  # noqa: PLR904
         self.flag_c = binary_difference >= 0
 
         if self.flag_d:
-            result = binary_difference
-            if (self.reg_a & 0x0F) - borrow < (operand & 0x0F):
-                result -= 0x06
+            low_difference = (self.reg_a & 0x0F) - (operand & 0x0F) - borrow
+            if low_difference < 0:
+                low_difference = ((low_difference - 0x06) & 0x0F) - 0x10
+            result = (self.reg_a & 0xF0) - (operand & 0xF0) + low_difference
             if result < 0:
                 result -= 0x60
             result &= 0xFF
