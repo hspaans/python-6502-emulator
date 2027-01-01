@@ -557,8 +557,10 @@ class Processor:  # noqa: PLR904
 
     def _branch(self, condition: bool) -> None:
         """Branch by a signed relative offset when the condition is true."""
+        self.program_counter &= 0xFFFF
         offset = self._fetch_byte()
-        origin = self.program_counter & 0xFFFF
+        self.program_counter &= 0xFFFF
+        origin = self.program_counter
         if offset >= 0x80:
             offset -= 0x100
 
