@@ -70,3 +70,29 @@ def test_write_vector(i: int) -> None:
     memory = Memory()
     memory[i] = 0xA5
     assert memory[i] == 0xA5
+
+
+def test_invalid_address_and_value_raise_value_error() -> None:
+    """
+    Verify that out-of-range addresses and values are rejected.
+
+    Negative addresses must not wrap around to the end of the memory, an
+    address equal to the memory size must not raise IndexError, and values
+    outside 0x00-0xFF (including negative values) must be rejected.
+
+    :return: None
+    """
+    memory = Memory()
+    memory[0x0300] = 0x5A
+
+    for address in (-1, -0x1FF1, 0xFFFF, 0x10000):
+        with pytest.raises(ValueError, match="Memory address is not valid"):
+            _ = memory[address]
+        with pytest.raises(ValueError, match="Memory address is not valid"):
+            memory[address] = 0x01
+
+    for value in (-1, 0x100):
+        with pytest.raises(ValueError, match="Value too large"):
+            memory[0x0300] = value
+
+    assert memory[0x0300] == 0x5A
