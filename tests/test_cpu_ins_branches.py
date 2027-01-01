@@ -4,7 +4,6 @@ import pytest
 
 from m6502 import Memory, Processor
 
-
 BRANCHES = [
     (0x90, "flag_c", False),  # BCC
     (0xB0, "flag_c", True),  # BCS
@@ -19,9 +18,7 @@ BRANCHES = [
 
 @pytest.mark.parametrize(("opcode", "flag", "taken_value"), BRANCHES)
 @pytest.mark.parametrize("offset", [0x7F, 0x80])
-def test_branch_taken(
-    opcode: int, flag: str, taken_value: bool, offset: int
-) -> None:
+def test_branch_taken(opcode: int, flag: str, taken_value: bool, offset: int) -> None:
     """A taken branch adds the signed offset and costs one extra cycle."""
     memory = Memory()
     cpu = Processor(memory)
