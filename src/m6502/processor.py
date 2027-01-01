@@ -504,6 +504,57 @@ class Processor:  # noqa: PLR904
         """ROR - Rotate Right, Absolute, X."""
         self._shift("abx", "ror")
 
+    def _ins_jmp_abs(self) -> None:
+        """
+        JMP (0x4C) - Jump, Absolute.
+
+        Set the program counter to the absolute address following the opcode.
+        The instruction costs 3 bytes and 3 cycles to complete.
+        """
+        self.program_counter = self._fetch_word()
+
+    def _ins_jmp_ind(self) -> None:
+        """
+        JMP (0x6C) - Jump, Indirect.
+
+        Load a target address from the pointer following the opcode. The NMOS
+        6502 wraps the high-byte read within the pointer's page when the pointer
+        low byte is 0xFF.
+        The instruction costs 3 bytes and 5 cycles to complete.
+        """
+        pointer = self._fetch_word()
+        high_address = (pointer & 0xFF00) | ((pointer + 1) & 0xFF)
+        self.program_counter = self._read_byte(pointer) | (
+            self._read_byte(high_address) << 8
+        )
+
+    def _ins_jsr_abs(self) -> None:
+        """
+        JSR (0x20) - Jump to Subroutine, Absolute.
+
+        Push the address of the last operand byte onto the stack, high byte
+        first, then set the program counter to the absolute target address.
+        The instruction costs 3 bytes and 6 cycles to complete.
+        """
+        target = self._fetch_word()
+        return_address = self.program_counter - 1
+        self.push(return_address >> 8)
+        self.push(return_address & 0xFF)
+        self.program_counter = target
+        self.cycles += 1
+
+    def _ins_rts_imp(self) -> None:
+        """
+        RTS (0x60) - Return from Subroutine, Implied.
+
+        Pull the return address from the stack and resume at the byte following
+        the subroutine call. The instruction costs 1 byte and 6 cycles.
+        """
+        low = self.pop()
+        high = self.pop()
+        self.program_counter = ((high << 8) | low) + 1
+        self.cycles += 3
+
     def execute(self, cycles: int = 0) -> None:
         """
         Execute code for X amount of cycles. Or until a breakpoint is reached.
