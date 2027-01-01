@@ -377,6 +377,132 @@ class Processor:  # noqa: PLR904
         self.flag_c = register >= operand
         self._evaluate_flags_nz(difference)
 
+    def _shift_byte(self, value: int, operation: str) -> int:
+        """Shift or rotate a byte and update C, N, and Z."""
+        if operation == "asl":
+            self.flag_c = bool(value & 0x80)
+            result = (value << 1) & 0xFF
+        elif operation == "lsr":
+            self.flag_c = bool(value & 0x01)
+            result = value >> 1
+        elif operation == "rol":
+            carry = self.flag_c
+            self.flag_c = bool(value & 0x80)
+            result = ((value << 1) | int(carry)) & 0xFF
+        elif operation == "ror":
+            carry = self.flag_c
+            self.flag_c = bool(value & 0x01)
+            result = (value >> 1) | (int(carry) << 7)
+        else:
+            raise ValueError(f"Unsupported shift operation: {operation}")
+
+        self._evaluate_flags_nz(result)
+        return result
+
+    def _shift(self, addressing: str, operation: str) -> None:
+        """Execute a shift or rotate using the requested addressing mode."""
+        if addressing == "acc":
+            self.reg_a = self._shift_byte(self.reg_a, operation)
+            self.cycles += 1
+            return
+
+        if addressing == "zp":
+            address = self._fetch_byte()
+        elif addressing == "zpx":
+            address = (self._fetch_byte() + self.reg_x) & 0xFF
+            self.cycles += 1
+        elif addressing == "abs":
+            address = self._fetch_word()
+        elif addressing == "abx":
+            address = (self._fetch_word() + self.reg_x) & 0xFFFF
+            self.cycles += 1
+        else:
+            raise ValueError(f"Unsupported shift addressing mode: {addressing}")
+
+        result = self._shift_byte(self._read_byte(address), operation)
+        self._write_byte(address, result)
+        self.cycles += 1
+
+    def _ins_asl_acc(self) -> None:
+        """ASL - Arithmetic Shift Left, Accumulator."""
+        self._shift("acc", "asl")
+
+    def _ins_asl_zp(self) -> None:
+        """ASL - Arithmetic Shift Left, Zero Page."""
+        self._shift("zp", "asl")
+
+    def _ins_asl_zpx(self) -> None:
+        """ASL - Arithmetic Shift Left, Zero Page, X."""
+        self._shift("zpx", "asl")
+
+    def _ins_asl_abs(self) -> None:
+        """ASL - Arithmetic Shift Left, Absolute."""
+        self._shift("abs", "asl")
+
+    def _ins_asl_abx(self) -> None:
+        """ASL - Arithmetic Shift Left, Absolute, X."""
+        self._shift("abx", "asl")
+
+    def _ins_lsr_acc(self) -> None:
+        """LSR - Logical Shift Right, Accumulator."""
+        self._shift("acc", "lsr")
+
+    def _ins_lsr_zp(self) -> None:
+        """LSR - Logical Shift Right, Zero Page."""
+        self._shift("zp", "lsr")
+
+    def _ins_lsr_zpx(self) -> None:
+        """LSR - Logical Shift Right, Zero Page, X."""
+        self._shift("zpx", "lsr")
+
+    def _ins_lsr_abs(self) -> None:
+        """LSR - Logical Shift Right, Absolute."""
+        self._shift("abs", "lsr")
+
+    def _ins_lsr_abx(self) -> None:
+        """LSR - Logical Shift Right, Absolute, X."""
+        self._shift("abx", "lsr")
+
+    def _ins_rol_acc(self) -> None:
+        """ROL - Rotate Left, Accumulator."""
+        self._shift("acc", "rol")
+
+    def _ins_rol_zp(self) -> None:
+        """ROL - Rotate Left, Zero Page."""
+        self._shift("zp", "rol")
+
+    def _ins_rol_zpx(self) -> None:
+        """ROL - Rotate Left, Zero Page, X."""
+        self._shift("zpx", "rol")
+
+    def _ins_rol_abs(self) -> None:
+        """ROL - Rotate Left, Absolute."""
+        self._shift("abs", "rol")
+
+    def _ins_rol_abx(self) -> None:
+        """ROL - Rotate Left, Absolute, X."""
+        self._shift("abx", "rol")
+
+    def _ins_ror_acc(self) -> None:
+        """ROR - Rotate Right, Accumulator."""
+        self._shift("acc", "ror")
+
+    def _ins_ror_zp(self) -> None:
+        """ROR - Rotate Right, Zero Page."""
+        self._shift("zp", "ror")
+
+    def _ins_ror_zpx(self) -> None:
+        """ROR - Rotate Right, Zero Page, X."""
+        self._shift("zpx", "ror")
+
+    def _ins_ror_abs(self) -> None:
+        """ROR - Rotate Right, Absolute."""
+        self._shift("abs", "ror")
+
+    def _ins_ror_abx(self) -> None:
+        """ROR - Rotate Right, Absolute, X."""
+        self._shift("abx", "ror")
+
     def execute(self, cycles: int = 0) -> None:
         """
         Execute code for X amount of cycles. Or until a breakpoint is reached.
