@@ -10,7 +10,7 @@ class Memory:
     random data causing issues.
     """
 
-    def __init__(self, size: int = 0xFFFF) -> None:
+    def __init__(self, size: int = 0x10000) -> None:
         """
         Initialize the memory.
 
@@ -18,10 +18,10 @@ class Memory:
         :raises ValueError: Memory size is not valid
         """
         if size is None:
-            size = 0xFFFF
+            size = 0x10000
         if size < 0x0200:
             raise ValueError("Memory size is not valid")
-        if size > 0xFFFF:
+        if size > 0x10000:
             raise ValueError("Memory size is not valid")
         self.size = size
         self.memory = [0] * self.size
