@@ -379,6 +379,7 @@ class Processor:  # noqa: PLR904
 
     def _shift_byte(self, value: int, operation: str) -> int:
         """Shift or rotate a byte and update C, N, and Z."""
+        value &= 0xFF
         if operation == "asl":
             self.flag_c = bool(value & 0x80)
             result = (value << 1) & 0xFF
